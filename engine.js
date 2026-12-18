@@ -757,9 +757,11 @@
 
   function mergeSpans(spans) {
     if (!spans.length) return [];
-    const ordered = [...spans].sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+    const ordered = spans.slice().sort((a, b) => a[0] - b[0] || a[1] - b[1]);
     const merged = [[ordered[0][0], ordered[0][1]]];
-    for (const [a, b] of ordered.slice(1)) {
+    for (let i = 1; i < ordered.length; i += 1) {
+      const a = ordered[i][0];
+      const b = ordered[i][1];
       const last = merged[merged.length - 1];
       if (a <= last[1] + 1) last[1] = Math.max(last[1], b);
       else merged.push([a, b]);
