@@ -1,0 +1,6 @@
+venv/
+__pycache__/
+*.py[cod]
+
+# Больше лимита GitHub в 100 МБ.
+hourly_horo.csv

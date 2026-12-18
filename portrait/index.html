@@ -1,0 +1,739 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Характер и дата</title>
+  <style>
+    :root {
+      --paper: #f3f5fb;
+      --card: #ffffff;
+      --ink: #1c1b2e;
+      --muted: #6b6880;
+      --line: #e3e1f2;
+      --accent: #6d5efc;
+      --good: #12a37a;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      color: var(--ink);
+      background:
+        radial-gradient(900px 420px at 10% -10%, #efe9ff 0%, transparent 60%),
+        radial-gradient(700px 360px at 100% 0%, #e5fbf3 0%, transparent 55%),
+        var(--paper);
+      font: 16px/1.5 system-ui, "Segoe UI", Ubuntu, sans-serif;
+    }
+    main { max-width: 920px; margin: 0 auto; padding: 28px 20px 64px; }
+    h1 { font-size: 40px; font-weight: 700; letter-spacing: -0.04em; margin: 0 0 8px; }
+    h2 { font-size: 26px; font-weight: 700; letter-spacing: -0.03em; margin: 28px 0 12px; }
+    h3 { margin: 0 0 4px; font-size: 20px; letter-spacing: -0.02em; }
+    p { margin: 0 0 12px; }
+    .lead { max-width: 68ch; color: var(--muted); }
+    form, .card, .series {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 20px;
+      padding: 18px;
+      box-shadow: 0 10px 30px rgba(60, 40, 120, 0.06);
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 12px;
+    }
+    label { display: block; font-size: 14px; color: var(--muted); margin-bottom: 4px; }
+    input, select, button { font: inherit; color: var(--ink); }
+    input, select {
+      width: 100%;
+      background: #fff;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 8px 10px;
+    }
+    .actions { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin-top: 14px; }
+    button {
+      background: var(--accent);
+      color: #fff;
+      border: 0;
+      border-radius: 999px;
+      padding: 10px 18px;
+      cursor: pointer;
+    }
+    button.secondary { background: transparent; color: var(--ink); border: 1px solid var(--line); }
+    button:disabled { opacity: 0.55; cursor: wait; }
+    button.option {
+      display: block;
+      width: 100%;
+      text-align: left;
+      background: #fff;
+      color: var(--ink);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 12px 14px;
+      margin: 8px 0 0;
+    }
+    button.option.selected { border-color: var(--accent); background: #f3f0ff; }
+    .kicker { color: var(--muted); font-size: 14px; margin-bottom: 8px; }
+    .bar {
+      height: 8px;
+      background: #e7e4f5;
+      border-radius: 99px;
+      overflow: hidden;
+      margin: 10px 0;
+    }
+    .bar > span { display: block; height: 100%; width: 0; background: var(--good); }
+    .error { color: var(--accent); }
+    .series { margin-top: 12px; }
+    .note { color: var(--muted); margin-top: 8px; }
+    .fit { margin: 8px 0 0; padding: 0; list-style: none; }
+    .fit li { padding: 4px 0; border-bottom: 1px solid var(--line); }
+    .months {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 14px;
+      margin-top: 12px;
+    }
+    .month { background: #fff; border-radius: 16px; padding: 10px; box-shadow: 0 8px 20px rgba(60, 40, 120, 0.05); }
+    .month h3 { font-size: 16px; margin: 0 0 6px; }
+    table.cal { border-collapse: collapse; width: 100%; }
+    table.cal th, table.cal td { padding: 2px; text-align: center; font-size: 13px; }
+    table.cal th { color: var(--muted); font-weight: 600; }
+    button.day {
+      width: 100%;
+      border: 0;
+      border-radius: 8px;
+      padding: 6px 0;
+      background: #eef0f8;
+      color: var(--ink);
+    }
+    button.day.on { outline: 2px solid var(--ink); }
+    button.day:disabled:empty { visibility: hidden; }
+    button.day:disabled { cursor: default; opacity: 0.35; }
+    .hours { margin-top: 8px; }
+    .hour {
+      display: grid;
+      grid-template-columns: 72px 1fr;
+      gap: 8px;
+      align-items: center;
+      margin: 4px 0;
+    }
+    .hour .track { height: 8px; background: #e7e4f5; border-radius: 99px; overflow: hidden; }
+    .hour .track > span { display: block; height: 100%; background: var(--good); }
+    .hour small { color: var(--muted); }
+    details { margin-top: 22px; }
+    summary { cursor: pointer; color: var(--muted); }
+    .modes { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 22px; }
+    .modes button[aria-pressed="true"] { background: var(--accent); color: #fff; border-color: transparent; }
+    #partner-frame { width: 100%; height: calc(100vh - 140px); border: 0; background: var(--paper); }
+  </style>
+</head>
+<body>
+<main>
+  <div class="modes">
+    <button id="tab-date" type="button" aria-pressed="true">Поиск даты</button>
+    <button id="tab-partner" type="button" class="secondary" aria-pressed="false">Поиск партнёра</button>
+  </div>
+  <div id="pane-date">
+  <h1>Характер и дата</h1>
+  <p class="lead">Можно пройти шесть коротких тестов или сразу задать для каждой планеты знак либо стихию: огонь, землю, воздух или воду. Программа ищет дни и часы, когда в Москве небо было ближе всего к этому набору. Город один: Москва, время московское.</p>
+
+  <section id="years" class="screen">
+    <form id="years-form" class="card">
+      <div class="grid">
+        <div>
+          <label for="start">Искать с</label>
+          <input id="start" type="date" value="1980-01-01" required>
+        </div>
+        <div>
+          <label for="end">Искать по</label>
+          <input id="end" type="date" value="2010-12-31" required>
+        </div>
+      </div>
+      <p class="lead">Тридцать лет считаются около полминуты. Диапазон не длиннее 120 лет.</p>
+      <div class="actions">
+        <button type="submit">Пройти тесты</button>
+        <button id="to-signs" type="button" class="secondary">Задать знаки или стихии</button>
+      </div>
+    </form>
+  </section>
+
+  <section id="pick" class="screen" hidden>
+    <form id="pick-form" class="card">
+      <p class="lead">Для каждой планеты выберите точный знак или только стихию. Стихия делит вес поровну между тремя своими знаками, поэтому удачный день набирает меньше полного балла: точный знак внутри стихии выбирает небо. Меркурий не отходит от Солнца дальше соседнего знака, Венера — не дальше двух.</p>
+      <div class="grid" id="pick-grid"></div>
+      <div class="actions">
+        <button id="pick-back" type="button" class="secondary">Назад</button>
+        <button type="submit">Искать даты</button>
+      </div>
+    </form>
+  </section>
+
+  <section id="ask" class="screen" hidden>
+    <p class="kicker" id="ask-kicker"></p>
+    <div class="card">
+      <h2 id="ask-text"></h2>
+      <div id="options"></div>
+      <div class="actions">
+        <button id="back" type="button" class="secondary">Назад</button>
+        <button id="next" type="button">Дальше</button>
+      </div>
+    </div>
+  </section>
+
+  <section id="review" class="screen" hidden>
+    <div class="card">
+      <p class="kicker" id="review-kicker"></p>
+      <div id="review-signs"></div>
+      <div class="actions">
+        <button id="review-back" type="button" class="secondary">К вопросам</button>
+        <button id="review-next" type="button">Дальше</button>
+      </div>
+    </div>
+  </section>
+
+  <section id="status" class="screen" hidden>
+    <div class="card">
+      <button id="stop" type="button" class="secondary">Остановить расчёт</button>
+      <div class="bar"><span id="bar"></span></div>
+      <p id="status-text"></p>
+    </div>
+  </section>
+
+  <p class="error" id="error" hidden></p>
+  <section id="out"></section>
+
+  <details>
+    <summary>Как считается</summary>
+    <p>Каждый тест даёт двенадцать долей, по одной на знак. Если точку задали знаком, вся её доля сидит на этом знаке. Если задали стихию, доля делится поровну на три знака. В минуте неба балл — это доля на том знаке, который там реально стоит. Солнце и Меркурий весят по 24, Луна 24, Асцендент 18, Марс 14, Венера 12. Сумма 116 баллов бывает только если каждая точка села на один знак и небо с ним совпало.</p>
+    <p>Место — Москва, 55.7558° с.ш. и 37.6173° в.д. Пояс Europe/Moscow, с летним временем тех лет. Долготы считает Swiss Ephemeris, Асцендент — в Плацидусе. Шаг 20 минут: у этой широты часть знаков всходит примерно за 40 минут, и более редкий шаг их пропускает.</p>
+    <p>Меркурий не отходит от Солнца дальше соседнего знака, Венера — не дальше двух. Если тест просит невозможную пару, окно всё равно находится по остальным точкам, и в карточке сказано, что речь или вкус в эти даты слабее ответа.</p>
+  </details>
+  </div>
+  <section id="pane-partner" hidden>
+    <iframe id="partner-frame" title="Поиск партнёра"></iframe>
+  </section>
+</main>
+<script>
+const years = document.querySelector("#years");
+const pick = document.querySelector("#pick");
+const ask = document.querySelector("#ask");
+const review = document.querySelector("#review");
+const statusBox = document.querySelector("#status");
+const errorBox = document.querySelector("#error");
+const out = document.querySelector("#out");
+const startInput = document.querySelector("#start");
+const endInput = document.querySelector("#end");
+
+let tests = [];
+let bodies = [];
+let signNames = [];
+let elements = [];
+let answers = {};
+let source = "tests";
+let testIndex = 0;
+let questionIndex = 0;
+let picked = null;
+let pollTimer = null;
+let result = null;
+let openDate = null;
+
+const MONTHS = ["январь","февраль","март","апрель","май","июнь","июль","август","сентябрь","октябрь","ноябрь","декабрь"];
+const WEEK = ["пн","вт","ср","чт","пт","сб","вс"];
+
+function show(section) {
+  for (const node of [years, pick, ask, review, statusBox]) node.hidden = true;
+  if (section) section.hidden = false;
+}
+
+function datesOk() {
+  if (endInput.value < startInput.value) {
+    setError("Конец поиска раньше начала.");
+    return false;
+  }
+  return true;
+}
+
+function renderPick() {
+  const grid = document.querySelector("#pick-grid");
+  if (!grid.childElementCount) {
+    for (const body of bodies) {
+      const wrap = document.createElement("div");
+      const label = document.createElement("label");
+      label.htmlFor = `sign-${body.key}`;
+      label.textContent = body.title;
+      const select = document.createElement("select");
+      select.id = `sign-${body.key}`;
+      select.dataset.key = body.key;
+      const blank = document.createElement("option");
+      blank.value = "";
+      blank.textContent = "Знак или стихия";
+      select.appendChild(blank);
+      const signGroup = document.createElement("optgroup");
+      signGroup.label = "Знак";
+      signNames.forEach((name, index) => {
+        const option = document.createElement("option");
+        option.value = String(index);
+        option.textContent = name;
+        signGroup.appendChild(option);
+      });
+      const elementGroup = document.createElement("optgroup");
+      elementGroup.label = "Стихия";
+      for (const element of elements) {
+        const option = document.createElement("option");
+        option.value = `e:${element.key}`;
+        option.textContent = element.title;
+        elementGroup.appendChild(option);
+      }
+      select.append(signGroup, elementGroup);
+      wrap.append(label, select);
+      grid.appendChild(wrap);
+    }
+  }
+  show(pick);
+  out.replaceChildren();
+}
+
+function chosenSigns() {
+  const signs = {};
+  for (const select of document.querySelectorAll("#pick-grid select")) {
+    if (select.value === "") return null;
+    if (select.value.startsWith("e:")) signs[select.dataset.key] = {element: select.value.slice(2)};
+    else signs[select.dataset.key] = {sign: Number(select.value)};
+  }
+  return signs;
+}
+
+function backToSource() {
+  show(source === "signs" ? pick : review);
+}
+
+function setError(text) {
+  errorBox.hidden = !text;
+  errorBox.textContent = text || "";
+}
+
+function esc(value) {
+  return String(value).replace(/[&<>"']/g, (ch) => ({
+    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
+  }[ch]));
+}
+
+function currentTest() {
+  return tests[testIndex];
+}
+
+function currentQuestion() {
+  return currentTest().questions[questionIndex];
+}
+
+function renderQuestion() {
+  const test = currentTest();
+  const question = currentQuestion();
+  show(ask);
+  out.replaceChildren();
+  document.querySelector("#ask-kicker").textContent =
+    `${test.title}, ${test.planet}. Вопрос ${questionIndex + 1} из ${test.questions.length}. Тест ${testIndex + 1} из ${tests.length}.`;
+  document.querySelector("#ask-text").textContent = question.text;
+  picked = answers[question.id] || null;
+  const box = document.querySelector("#options");
+  box.replaceChildren();
+  for (const option of question.options) {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "option" + (option.id === picked ? " selected" : "");
+    button.textContent = option.text;
+    button.addEventListener("click", () => {
+      picked = option.id;
+      for (const node of box.querySelectorAll(".option")) node.classList.remove("selected");
+      button.classList.add("selected");
+      setError("");
+    });
+    box.appendChild(button);
+  }
+}
+
+function answersOf(test) {
+  const slice = {};
+  for (const question of test.questions) slice[question.id] = answers[question.id];
+  return slice;
+}
+
+async function showReview() {
+  setError("");
+  const test = currentTest();
+  let payload;
+  try {
+    const response = await fetch("/api/reading", {
+      method: "POST",
+      headers: {"Content-Type": "application/json"},
+      body: JSON.stringify({key: test.key, answers: answersOf(test)}),
+    });
+    payload = await response.json();
+    if (!response.ok) throw new Error(payload.error || "Не удалось собрать тест.");
+  } catch (err) {
+    setError(err.message);
+    return;
+  }
+  show(review);
+  document.querySelector("#review-kicker").textContent =
+    `${payload.title}, ${payload.planet}. Три ближайших знака.`;
+  const box = document.querySelector("#review-signs");
+  box.replaceChildren();
+  payload.signs.forEach((sign, index) => {
+    const block = document.createElement("p");
+    const strong = document.createElement("strong");
+    strong.textContent = index === 0 ? sign.sign : sign.sign;
+    block.append(strong, ` — ${sign.blurb}`);
+    if (index > 0) block.style.color = "#6b6880";
+    box.appendChild(block);
+  });
+  document.querySelector("#review-next").textContent =
+    testIndex + 1 < tests.length ? "Следующий тест" : "Искать даты";
+}
+
+async function startSearch() {
+  setError("");
+  const body = {
+    start: startInput.value,
+    end: endInput.value,
+  };
+  if (source === "signs") {
+    const signs = chosenSigns();
+    if (!signs) {
+      setError("Выберите знак или стихию для каждой планеты.");
+      return;
+    }
+    body.signs = signs;
+  } else {
+    body.answers = answers;
+  }
+  show(statusBox);
+  document.querySelector("#bar").style.width = "0";
+  document.querySelector("#status-text").textContent = source === "signs" ? "Собираю знаки" : "Собираю ответы";
+  let payload;
+  try {
+    const response = await fetch("/api/search", {
+      method: "POST",
+      headers: {"Content-Type": "application/json"},
+      body: JSON.stringify(body),
+    });
+    payload = await response.json();
+    if (!response.ok) throw new Error(payload.error || "Не удалось начать расчёт.");
+  } catch (err) {
+    backToSource();
+    setError(err.message);
+    return;
+  }
+  poll();
+}
+
+async function poll() {
+  const status = await fetch("/api/status").then((response) => response.json());
+  document.querySelector("#bar").style.width = `${Math.round(status.progress * 100)}%`;
+  document.querySelector("#status-text").textContent = status.message || "";
+  if (status.running) {
+    pollTimer = setTimeout(poll, 400);
+    return;
+  }
+  if (status.error) {
+    backToSource();
+    setError(status.error);
+    return;
+  }
+  if (status.stopped) {
+    backToSource();
+    setError("Расчёт остановлен. Можно запустить его ещё раз.");
+    return;
+  }
+  result = status.result;
+  openDate = result.windows[0] ? result.windows[0].peak.slice(0, 10) : null;
+  renderResult();
+}
+
+function scoreColor(score, max) {
+  const ratio = max > 0 ? Math.max(0, Math.min(1, score / max)) : 0;
+  const mix = (from, to) => Math.round(from + (to - from) * ratio);
+  return `rgb(${mix(232, 91)}, ${mix(228, 70)}, ${mix(255, 229)})`;
+}
+
+function renderResult() {
+  show(null);
+  setError("");
+  const yearsInRange = [...new Set(result.days.map((day) => day.date.slice(0, 4)))];
+  const selectedYear = openDate ? openDate.slice(0, 4) : yearsInRange[0];
+  const ceiling = result.score_total || 116;
+  const max = result.score_max || 0;
+  const parts = [];
+  parts.push(source === "signs" ? `<h2>Заданный набор</h2>` : `<h2>Портрет</h2>`);
+  parts.push(`<div class="card">`);
+  for (const row of result.portrait) {
+    const [lead, ...rest] = row.signs;
+    if (row.element) {
+      const names = row.signs.map((sign) => esc(sign.sign)).join(", ");
+      parts.push(`<p><strong>${esc(row.planet)} — ${esc(row.element)}.</strong> ${names}.</p>`);
+    } else {
+      parts.push(`<p><strong>${esc(row.title)}, ${esc(row.planet)} — ${esc(lead.sign)}:</strong> ${esc(lead.blurb)}</p>`);
+      if (rest.length) {
+        parts.push(`<p class="note">${rest.map((sign) => `${esc(sign.sign)}: ${esc(sign.blurb)}`).join("<br>")}</p>`);
+      }
+    }
+  }
+  parts.push(`</div>`);
+  parts.push(`<h2>Ближайшие окна</h2>`);
+  parts.push(`<p class="lead">Балл из ${ceiling}. Показаны ${result.windows.length} из ${result.window_count}. Одинаковый склад знаков повторяется, поэтому это не одна минута рождения.</p>`);
+  for (const window of result.windows) {
+    const date = window.peak.slice(0, 10);
+    parts.push(`<article class="series">`);
+    parts.push(`<h3>${esc(window.label)}</h3>`);
+    parts.push(`<p>${esc(window.score)} из ${ceiling}.</p>`);
+    parts.push(`<ul class="fit">`);
+    for (const body of window.bodies) {
+      const tail = body.matched
+        ? (source === "signs" ? "как задано" : "как в тесте")
+        : (source === "signs"
+          ? `задано ближе к «${esc(body.wanted)}»`
+          : `тест ближе к знаку «${esc(body.wanted)}»`);
+      parts.push(`<li>${esc(body.title)}: ${esc(body.sign)}, ${esc(body.points)} из ${esc(body.weight)}. ${tail}.</li>`);
+    }
+    parts.push(`</ul>`);
+    for (const note of window.notes) parts.push(`<p class="note">${esc(note)}</p>`);
+    parts.push(`<div class="actions"><button type="button" class="secondary" data-date="${esc(date)}">Показать этот день</button></div>`);
+    parts.push(`</article>`);
+  }
+  if (source === "signs") {
+    parts.push(`<div class="actions"><button id="again" type="button" class="secondary">Другой набор</button></div>`);
+  }
+  parts.push(`<h2>Календарь</h2>`);
+  parts.push(`<div class="card"><label for="year">Год</label><select id="year">${
+    yearsInRange.map((year) => `<option value="${year}"${year === selectedYear ? " selected" : ""}>${year}</option>`).join("")
+  }</select><div id="calendar"></div><div id="hours"></div></div>`);
+  out.innerHTML = parts.join("");
+  const again = document.querySelector("#again");
+  if (again) again.addEventListener("click", () => renderPick());
+  document.querySelector("#year").addEventListener("change", () => {
+    openDate = null;
+    paintYear(document.querySelector("#year").value, max);
+    document.querySelector("#hours").replaceChildren();
+  });
+  for (const button of out.querySelectorAll("[data-date]")) {
+    button.addEventListener("click", () => openDay(button.dataset.date));
+  }
+  paintYear(selectedYear, max);
+  if (openDate) loadHours(openDate);
+}
+
+function paintYear(year, max) {
+  const byDate = new Map(result.days.map((day) => [day.date, day.score]));
+  const host = document.querySelector("#calendar");
+  host.className = "months";
+  host.replaceChildren();
+  for (let month = 0; month < 12; month += 1) {
+    const block = document.createElement("div");
+    block.className = "month";
+    const title = document.createElement("h3");
+    title.textContent = `${MONTHS[month]} ${year}`;
+    block.appendChild(title);
+    const table = document.createElement("table");
+    table.className = "cal";
+    const head = document.createElement("tr");
+    for (const name of WEEK) {
+      const cell = document.createElement("th");
+      cell.textContent = name;
+      head.appendChild(cell);
+    }
+    table.appendChild(head);
+    const first = new Date(Number(year), month, 1);
+    const pad = (first.getDay() + 6) % 7;
+    const count = new Date(Number(year), month + 1, 0).getDate();
+    let dayNumber = 1;
+    for (let week = 0; week < 6 && dayNumber <= count; week += 1) {
+      const row = document.createElement("tr");
+      for (let weekday = 0; weekday < 7; weekday += 1) {
+        const cell = document.createElement("td");
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "day";
+        const index = week * 7 + weekday;
+        if (index < pad || dayNumber > count) {
+          button.disabled = true;
+        } else {
+          const iso = `${year}-${String(month + 1).padStart(2, "0")}-${String(dayNumber).padStart(2, "0")}`;
+          const score = byDate.has(iso) ? byDate.get(iso) : null;
+          button.textContent = String(dayNumber);
+          if (score === null) button.disabled = true;
+          else {
+            button.style.background = scoreColor(score, max);
+            button.style.color = score / max > 0.72 ? "#f7f5ff" : "#1c1b2e";
+            button.title = `${score} из ${result.score_total || 116}`;
+            if (iso === openDate) button.classList.add("on");
+            button.addEventListener("click", () => openDay(iso));
+          }
+          dayNumber += 1;
+        }
+        cell.appendChild(button);
+        row.appendChild(cell);
+      }
+      table.appendChild(row);
+    }
+    block.appendChild(table);
+    host.appendChild(block);
+  }
+}
+
+async function openDay(iso) {
+  openDate = iso;
+  const yearSelect = document.querySelector("#year");
+  if (yearSelect && yearSelect.value !== iso.slice(0, 4)) yearSelect.value = iso.slice(0, 4);
+  paintYear(iso.slice(0, 4), result.score_max || 0);
+  await loadHours(iso);
+  document.querySelector("#hours").scrollIntoView({behavior: "smooth", block: "start"});
+}
+
+async function loadHours(iso) {
+  const host = document.querySelector("#hours");
+  host.innerHTML = `<p class="lead">Считаю часы ${esc(iso)}…</p>`;
+  let payload;
+  try {
+    const response = await fetch("/api/day", {
+      method: "POST",
+      headers: {"Content-Type": "application/json"},
+      body: JSON.stringify({date: iso}),
+    });
+    payload = await response.json();
+    if (!response.ok) throw new Error(payload.error || "Не удалось показать день.");
+  } catch (err) {
+    host.innerHTML = `<p class="error">${esc(err.message)}</p>`;
+    return;
+  }
+  const max = Math.max(...payload.hours.map((hour) => hour.score), 0);
+  const rows = payload.hours.map((hour) => {
+    const width = max > 0 ? Math.round(hour.score / max * 100) : 0;
+    const signs = hour.bodies.map((body) => `${esc(body.title)} ${esc(body.sign)}`).join(", ");
+    const clock = hour.repeat ? `${esc(hour.time)} ${esc(hour.offset)}` : esc(hour.time);
+    return `<div class="hour"><div>${clock}</div><div><div class="track"><span style="width:${width}%"></span></div><small>${esc(hour.score)} — ${signs}</small></div></div>`;
+  }).join("");
+  host.innerHTML = `<h3>${esc(payload.label)}</h3><div class="hours">${rows}</div>`;
+}
+
+document.querySelector("#years-form").addEventListener("submit", (event) => {
+  event.preventDefault();
+  setError("");
+  if (!tests.length) {
+    setError("Тесты ещё не загрузились.");
+    return;
+  }
+  if (!datesOk()) return;
+  source = "tests";
+  testIndex = 0;
+  questionIndex = 0;
+  renderQuestion();
+});
+
+document.querySelector("#to-signs").addEventListener("click", () => {
+  setError("");
+  if (!bodies.length || !signNames.length || !elements.length) {
+    setError("Список знаков ещё не загрузился.");
+    return;
+  }
+  if (!datesOk()) return;
+  source = "signs";
+  renderPick();
+});
+
+document.querySelector("#pick-back").addEventListener("click", () => {
+  setError("");
+  show(years);
+});
+
+document.querySelector("#pick-form").addEventListener("submit", (event) => {
+  event.preventDefault();
+  source = "signs";
+  startSearch();
+});
+
+document.querySelector("#back").addEventListener("click", () => {
+  setError("");
+  if (picked) answers[currentQuestion().id] = picked;
+  if (questionIndex > 0) {
+    questionIndex -= 1;
+    renderQuestion();
+    return;
+  }
+  if (testIndex === 0) {
+    show(years);
+    return;
+  }
+  testIndex -= 1;
+  questionIndex = currentTest().questions.length - 1;
+  renderQuestion();
+});
+
+document.querySelector("#next").addEventListener("click", async () => {
+  if (!picked) {
+    setError("Выберите один ответ.");
+    return;
+  }
+  setError("");
+  answers[currentQuestion().id] = picked;
+  if (questionIndex + 1 < currentTest().questions.length) {
+    questionIndex += 1;
+    renderQuestion();
+    return;
+  }
+  await showReview();
+});
+
+document.querySelector("#review-back").addEventListener("click", () => {
+  setError("");
+  questionIndex = currentTest().questions.length - 1;
+  renderQuestion();
+});
+
+document.querySelector("#review-next").addEventListener("click", async () => {
+  if (testIndex + 1 < tests.length) {
+    testIndex += 1;
+    questionIndex = 0;
+    renderQuestion();
+    return;
+  }
+  source = "tests";
+  await startSearch();
+});
+
+document.querySelector("#stop").addEventListener("click", () => {
+  fetch("/api/stop", {
+    method: "POST",
+    headers: {"Content-Type": "application/json"},
+    body: "{}",
+  });
+});
+
+const paneDate = document.querySelector("#pane-date");
+const panePartner = document.querySelector("#pane-partner");
+const partnerFrame = document.querySelector("#partner-frame");
+
+function showMode(mode) {
+  const date = mode !== "partner";
+  paneDate.hidden = !date;
+  panePartner.hidden = date;
+  document.querySelector("#tab-date").setAttribute("aria-pressed", date ? "true" : "false");
+  document.querySelector("#tab-partner").setAttribute("aria-pressed", date ? "false" : "true");
+  if (!date && !partnerFrame.getAttribute("src")) partnerFrame.src = "/partner/";
+}
+
+document.querySelector("#tab-date").addEventListener("click", () => showMode("date"));
+document.querySelector("#tab-partner").addEventListener("click", () => showMode("partner"));
+
+fetch("/api/tests")
+  .then((response) => response.json())
+  .then((payload) => {
+    tests = payload.tests;
+    bodies = payload.bodies || [];
+    signNames = payload.signs || [];
+    elements = payload.elements || [];
+  })
+  .catch(() => setError("Не удалось загрузить тесты."));
+</script>
+</body>
+</html>
