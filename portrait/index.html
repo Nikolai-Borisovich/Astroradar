@@ -144,14 +144,14 @@
       <div class="grid">
         <div>
           <label for="start">Искать с</label>
-          <input id="start" type="date" value="1980-01-01" required>
+          <input id="start" type="date" value="1993-02-03" required>
         </div>
         <div>
           <label for="end">Искать по</label>
-          <input id="end" type="date" value="2010-12-31" required>
+          <input id="end" type="date" value="1998-02-03" required>
         </div>
       </div>
-      <p class="lead">Тридцать лет считаются около полминуты. Диапазон не длиннее 120 лет.</p>
+      <p class="lead">Диапазон не длиннее 5 лет. По умолчанию поиск с 3 февраля 1993 года: дату можно сменить, и введённая запоминается.</p>
       <div class="actions">
         <button type="submit">Пройти тесты</button>
         <button id="to-signs" type="button" class="secondary">Задать знаки или стихии</button>
@@ -247,13 +247,40 @@ function show(section) {
   if (section) section.hidden = false;
 }
 
+function rangeTooLong(startText, endText) {
+  const [sy, sm, sd] = startText.split("-").map(Number);
+  const [ey, em, ed] = endText.split("-").map(Number);
+  let day = sd;
+  if (new Date(Date.UTC(sy + 5, sm - 1, day)).getUTCDate() !== day) day = 28;
+  return Date.UTC(ey, em - 1, ed) > Date.UTC(sy + 5, sm - 1, day);
+}
+
 function datesOk() {
   if (endInput.value < startInput.value) {
     setError("Конец поиска раньше начала.");
     return false;
   }
+  if (rangeTooLong(startInput.value, endInput.value)) {
+    setError("Диапазон длиннее 5 лет. Сузьте годы поиска.");
+    return false;
+  }
   return true;
 }
+
+function rememberDates(pairs) {
+  for (const [key, input] of pairs) {
+    const saved = localStorage.getItem(key);
+    if (saved && /^\d{4}-\d{2}-\d{2}$/.test(saved)) input.value = saved;
+    input.addEventListener("change", () => {
+      if (/^\d{4}-\d{2}-\d{2}$/.test(input.value)) localStorage.setItem(key, input.value);
+    });
+  }
+}
+
+rememberDates([
+  ["astroradar:date:start", startInput],
+  ["astroradar:date:end", endInput],
+]);
 
 function renderPick() {
   const grid = document.querySelector("#pick-grid");

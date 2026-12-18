@@ -144,14 +144,14 @@
       <div class="grid">
         <div>
           <label for="start">Искать с</label>
-          <input id="start" type="date" value="1980-01-01" required>
+          <input id="start" type="date" value="1993-02-03" required>
         </div>
         <div>
           <label for="end">Искать по</label>
-          <input id="end" type="date" value="2010-12-31" required>
+          <input id="end" type="date" value="1998-02-03" required>
         </div>
       </div>
-      <p class="lead">Тридцать лет в браузере считаются около минуты. Диапазон не длиннее 120 лет.</p>
+      <p class="lead">Диапазон не длиннее 5 лет. По умолчанию поиск с 3 февраля 1993 года: дату можно сменить, и введённая запоминается.</p>
       <div class="actions">
         <button type="submit">Пройти тесты</button>
         <button id="to-signs" type="button" class="secondary">Задать знаки или стихии</button>
@@ -217,8 +217,8 @@
 </main>
 <script src="astronomy.browser.min.js"></script>
 <script src="data.js"></script>
-<script src="engine.js?v=6"></script>
-<script src="browser.js"></script>
+<script src="engine.js?v=7"></script>
+<script src="browser.js?v=2"></script>
 <script>
 const years = document.querySelector("#years");
 const pick = document.querySelector("#pick");
@@ -256,8 +256,27 @@ function datesOk() {
     setError("Конец поиска раньше начала.");
     return false;
   }
+  if (AstroEngine.rangeTooLong(startInput.value, endInput.value)) {
+    setError("Диапазон длиннее 5 лет. Сузьте годы поиска.");
+    return false;
+  }
   return true;
 }
+
+function rememberDates(pairs) {
+  for (const [key, input] of pairs) {
+    const saved = localStorage.getItem(key);
+    if (saved && /^\d{4}-\d{2}-\d{2}$/.test(saved)) input.value = saved;
+    input.addEventListener("change", () => {
+      if (/^\d{4}-\d{2}-\d{2}$/.test(input.value)) localStorage.setItem(key, input.value);
+    });
+  }
+}
+
+rememberDates([
+  ["astroradar:date:start", startInput],
+  ["astroradar:date:end", endInput],
+]);
 
 function renderPick() {
   const grid = document.querySelector("#pick-grid");

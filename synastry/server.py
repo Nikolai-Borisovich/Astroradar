@@ -95,8 +95,12 @@ def _start_job(payload):
 
     if end < start:
         raise TimeInputError("Конец поиска раньше начала.")
-    if (end - start).days > 120 * 366:
-        raise TimeInputError("Диапазон длиннее 120 лет. Сузьте годы поиска.")
+    try:
+        limit = start.replace(year=start.year + 5)
+    except ValueError:
+        limit = start.replace(year=start.year + 5, day=28)
+    if end > limit:
+        raise TimeInputError("Диапазон длиннее 5 лет. Сузьте годы поиска.")
 
     seeker = _seeker(payload)
     fold = payload.get("fold")

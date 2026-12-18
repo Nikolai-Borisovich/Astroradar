@@ -132,13 +132,14 @@
       </div>
       <div>
         <label for="start">Искать с</label>
-        <input id="start" name="start" type="date" value="1990-01-01" required>
+        <input id="start" name="start" type="date" value="1993-02-03" required>
       </div>
       <div>
         <label for="end">Искать по</label>
-        <input id="end" name="end" type="date" value="2008-12-31" required>
+        <input id="end" name="end" type="date" value="1998-02-03" required>
       </div>
     </div>
+    <p class="lead">Диапазон не длиннее 5 лет. Свои даты запоминаются.</p>
     <div class="actions">
       <label class="check"><input type="radio" name="seeker" value="man" checked> Ищет мужчина</label>
       <label class="check"><input type="radio" name="seeker" value="woman"> Ищет женщина</label>
@@ -530,10 +531,26 @@ async function pollStatus() {
   }
 }
 
+function rangeTooLong(startText, endText) {
+  const [sy, sm, sd] = startText.split("-").map(Number);
+  const [ey, em, ed] = endText.split("-").map(Number);
+  let day = sd;
+  if (new Date(Date.UTC(sy + 5, sm - 1, day)).getUTCDate() !== day) day = 28;
+  return Date.UTC(ey, em - 1, ed) > Date.UTC(sy + 5, sm - 1, day);
+}
+
 form.addEventListener("submit", async (event) => {
   event.preventDefault();
   showError("");
   choice.innerHTML = "";
+  if (form.end.value < form.start.value) {
+    showError("Конец поиска раньше начала.");
+    return;
+  }
+  if (rangeTooLong(form.start.value, form.end.value)) {
+    showError("Диапазон длиннее 5 лет. Сузьте годы поиска.");
+    return;
+  }
   go.disabled = true;
   const response = await fetch(api("search"), {
     method: "POST",
@@ -678,6 +695,23 @@ for (const input of document.querySelectorAll("input[name=seeker]")) {
     if (!lastResult && meta) renderTables(null);
   });
 }
+
+function rememberDates(pairs) {
+  for (const [key, input] of pairs) {
+    const saved = localStorage.getItem(key);
+    if (saved && /^\d{4}-\d{2}-\d{2}$/.test(saved)) input.value = saved;
+    input.addEventListener("change", () => {
+      if (/^\d{4}-\d{2}-\d{2}$/.test(input.value)) localStorage.setItem(key, input.value);
+    });
+  }
+}
+
+rememberDates([
+  ["astroradar:partner:date", form.date],
+  ["astroradar:partner:start", form.start],
+  ["astroradar:partner:end", form.end],
+  ["astroradar:partner:rank-date", document.querySelector("#rank-date")],
+]);
 
 loadMeta().then(updateEstimate);
 </script>

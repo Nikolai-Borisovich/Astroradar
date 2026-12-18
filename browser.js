@@ -107,8 +107,7 @@
     const start = payload.start;
     const end = payload.end;
     if (end < start) return fail(new Error("Конец поиска раньше начала."));
-    const span = Math.round((Date.parse(end) - Date.parse(start)) / 86400000);
-    if (span > 120 * 366) return fail(new Error("Диапазон длиннее 120 лет. Сузьте годы поиска."));
+    if (engine.rangeTooLong(start, end)) return fail(new Error("Диапазон длиннее 5 лет. Сузьте годы поиска."));
     const seeker = payload.seeker || "man";
     if (seeker !== "man" && seeker !== "woman") return fail(new Error("Укажите, кто ищет партнёра: мужчина или женщина."));
     let moment;

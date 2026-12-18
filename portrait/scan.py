@@ -29,7 +29,6 @@ TZ_NAME = "Europe/Moscow"
 ZONE = ZoneInfo(TZ_NAME)
 STEP = timedelta(minutes=20)
 MAX_WINDOWS = 12
-MAX_SPAN_DAYS = 120 * 366
 KEEP_FRACTION = 0.08
 
 MONTHS = [
@@ -190,11 +189,19 @@ def _merge(samples, floor):
     return runs
 
 
+def _later_than_five_years(start, end):
+    try:
+        limit = start.replace(year=start.year + 5)
+    except ValueError:
+        limit = start.replace(year=start.year + 5, day=28)
+    return end > limit
+
+
 def _check_range(start, end):
     if end < start:
         raise TimeInputError("Конец поиска раньше начала.")
-    if (end - start).days > MAX_SPAN_DAYS:
-        raise TimeInputError("Диапазон длиннее 120 лет. Сузьте годы поиска.")
+    if _later_than_five_years(start, end):
+        raise TimeInputError("Диапазон длиннее 5 лет. Сузьте годы поиска.")
 
 
 def search(weights, start, end, progress, cancelled):

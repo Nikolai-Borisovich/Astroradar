@@ -165,6 +165,14 @@
     return `${y}-${pad(m)}-${pad(d)}`;
   }
 
+  function rangeTooLong(startText, endText) {
+    const [sy, sm, sd] = startText.split("-").map(Number);
+    const [ey, em, ed] = endText.split("-").map(Number);
+    let day = sd;
+    if (new Date(Date.UTC(sy + 5, sm - 1, day)).getUTCDate() !== day) day = 28;
+    return Date.UTC(ey, em - 1, ed) > Date.UTC(sy + 5, sm - 1, day);
+  }
+
   function parseDate(value, label) {
     if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value)) {
       throw new Error(`${label}: нужна дата в формате ГГГГ-ММ-ДД.`);
@@ -525,8 +533,7 @@
     const start = parseDate(startText, "Начало поиска");
     const end = parseDate(endText, "Конец поиска");
     if (dateKey(...end) < dateKey(...start)) throw new Error("Конец поиска раньше начала.");
-    const span = Math.round((Date.UTC(end[0], end[1] - 1, end[2]) - Date.UTC(start[0], start[1] - 1, start[2])) / 86400000);
-    if (span > 120 * 366) throw new Error("Диапазон длиннее 120 лет. Сузьте годы поиска.");
+    if (rangeTooLong(startText, endText)) throw new Error("Диапазон длиннее 5 лет. Сузьте годы поиска.");
     const samples = [];
     const daily = [];
     let best = -1;
@@ -971,6 +978,7 @@
     const startMs = localMidnightUtc(...start, city.tz);
     const endMs = localMidnightUtc(...addDays(...end, 1), city.tz);
     if (endMs <= startMs) throw new Error("Конец диапазона раньше начала.");
+    if (rangeTooLong(startText, endText)) throw new Error("Диапазон длиннее 5 лет. Сузьте годы поиска.");
     const totalMinutes = Math.round((endMs - startMs) / 60000);
     const coarseN = Math.floor(totalMinutes / 5);
     if (coarseN < 1) throw new Error("Диапазон слишком короткий.");
@@ -1146,5 +1154,6 @@
     manAndWoman,
     explain,
     roundDigits,
+    rangeTooLong,
   };
 })();
