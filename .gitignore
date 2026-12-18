@@ -4,3 +4,13 @@ __pycache__/
 
 # Больше лимита GitHub в 100 МБ.
 hourly_horo.csv
+
+# Локальные таблицы и черновики с личными данными. В репозиторий не входят.
+*.ods
+*.xlsx
+*.docx
+horo_1990_2008*
+hourly_horo.*
+текст
+astro_positions.xlsx
+ephemeris/

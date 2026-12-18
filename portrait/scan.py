@@ -293,30 +293,30 @@ def _drop(by_key, actual, body_key):
 
 
 def assert_control_chart():
-    """22 сентября 1994, 10:05, Москва.
+    """1 января 2000, 12:00, Москва.
 
-    Единицы на фактических знаках ставят это утро в верх.
-    Соседний знак Солнца и соседний знак Меркурия снимают с этого утра
+    Единицы на фактических знаках ставят этот момент в верх.
+    Соседний знак Солнца и соседний знак Меркурия снимают с него
     одинаковый вес: Меркурий весит столько же, сколько Солнце.
     """
     from synastry.places import resolve_local
 
-    moment = resolve_local(date(1994, 9, 22), datetime.strptime("10:05", "%H:%M").time(), TZ_NAME)
+    moment = resolve_local(date(2000, 1, 1), datetime.strptime("12:00", "%H:%M").time(), TZ_NAME)
     by_key = {
         body.key: sign
         for body, sign in zip(BODIES, _sign_tuple(moment["utc_dt"]))
     }
-    start = date(1994, 7, 1)
-    end = date(1994, 10, 31)
+    start = date(1999, 12, 1)
+    end = date(2000, 1, 31)
     local = moment["local_dt"].replace(tzinfo=None)
     actual = [by_key[body.key] for body in BODIES]
 
     found = search(one_hot(by_key), start, end, lambda *_args: None, lambda: False)
     hits = [window for window in found["windows"] if _covers(window, local)]
     if not hits:
-        raise RuntimeError("Контрольное утро 22 сентября 1994 не попало в верх окон.")
+        raise RuntimeError("Контрольный момент 1 января 2000 не попал в верх окон.")
     if hits[0]["score"] + 0.05 < found["score_max"]:
-        raise RuntimeError("Контрольное утро есть в списке, но балл ниже максимума.")
+        raise RuntimeError("Контрольный момент есть в списке, но балл ниже максимума.")
 
     sun_drop = _drop(by_key, actual, "sun")
     mercury_drop = _drop(by_key, actual, "mercury")
@@ -325,4 +325,4 @@ def assert_control_chart():
     if abs(mercury_drop - BODY_WEIGHT["mercury"]) > 0.05:
         raise RuntimeError(f"Смежный Меркурий снял {mercury_drop:.1f}, а не вес Меркурия.")
     if abs(sun_drop - mercury_drop) > 0.05:
-        raise RuntimeError("Меркурий и Солнце снимают разный балл с контрольного утра.")
+        raise RuntimeError("Меркурий и Солнце снимают разный балл с контрольного момента.")

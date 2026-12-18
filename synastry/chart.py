@@ -14,14 +14,14 @@ from synastry.tables import BODIES, display_position
 # если позже в каталог положат другие файлы. Точность модели — около 1″.
 EPH_FLAG = swe.FLG_MOSEPH
 
-# 22 сентября 1994, 10:05 UTC. Сверено с horo-таблицей проекта (Skyfield DE421).
-REFERENCE_JD_HOUR = 10.0 + 5.0 / 60.0
+# 1 января 2000, 12:00 UTC. Нейтральная сверка Swiss Ephemeris, модель Мошье.
+REFERENCE_JD_HOUR = 12.0
 REFERENCE_LONGITUDES = {
-    "sun": 179.1752,
-    "moon": 28.1557,
-    "mercury": 204.8510,
-    "venus": 220.8624,
-    "mars": 112.9078,
+    "sun": 280.3689,
+    "moon": 223.3238,
+    "mercury": 271.8893,
+    "venus": 241.5658,
+    "mars": 327.9633,
 }
 
 
@@ -65,7 +65,7 @@ def positions_payload(lons):
 
 
 def assert_reference():
-    jd = swe.julday(1994, 9, 22, REFERENCE_JD_HOUR, swe.GREG_CAL)
+    jd = swe.julday(2000, 1, 1, REFERENCE_JD_HOUR, swe.GREG_CAL)
     got = longitudes(jd, 55.7558, 37.6173)
     by_key = {body.key: lon for body, lon in zip(BODIES, got)}
     for key, expected in REFERENCE_LONGITUDES.items():

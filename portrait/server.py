@@ -237,7 +237,7 @@ class Handler(BaseHTTPRequestHandler):
 def main():
     assert_questions()
     assert_reference()
-    print("Проверяю контрольное утро 22 сентября 1994, Москва…", flush=True)
+    print("Проверяю контрольный момент 1 января 2000, Москва…", flush=True)
     assert_control_chart()
     server = ThreadingHTTPServer((HOST, PORT), Handler)
     print(f"Откройте в браузере: http://{HOST}:{PORT}", flush=True)

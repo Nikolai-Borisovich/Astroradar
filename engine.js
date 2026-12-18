@@ -1,6 +1,6 @@
 /* Расчёт в браузере: знаки, окна даты и поиск партнёра.
-   Долготы — astronomy-engine. На контрольном утре 22 сентября 1994, Москва,
-   знаки совпадают со Swiss Ephemeris. */
+   Долготы — astronomy-engine. На контрольном моменте знаки совпадают
+   со Swiss Ephemeris. */
 (function () {
   const DATA = window.ASTRO_DATA;
   const SIGNS = DATA.signs;
