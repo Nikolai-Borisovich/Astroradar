@@ -976,26 +976,35 @@
     const fine = [];
     let fineWith = -1;
     let fineWithout = -1;
-    for (let s = 0; s < spans.length; s += 1) {
-      const [a, b] = spans[s];
+    let fineTotal = 0;
+    const spanLimits = spans.map(([a, b]) => {
       const startMin = a * 5;
       const endMin = Math.min(totalMinutes - 1, b * 5 + 4);
+      fineTotal += Math.max(0, endMin - startMin + 1);
+      return [startMin, endMin];
+    });
+    let fineDone = 0;
+    for (const [startMin, endMin] of spanLimits) {
       for (let minute = startMin; minute <= endMin; minute += 1) {
-        if ((minute & 511) === 0) {
-          if (cancelled()) throw new Error("stopped");
-          await new Promise((resolve) => setTimeout(resolve, 0));
-        }
         const other = longitudes(new Date(startMs + minute * 60000), city.lat, city.lon);
         const [withAsc, without] = scoreBoth(...manAndWoman(natal, other, seeker));
         fine.push([minute, withAsc, without]);
         if (withAsc > fineWith) fineWith = withAsc;
         if (without > fineWithout) fineWithout = without;
         calculations += 1;
+        fineDone += 1;
+        if ((fineDone & 1023) === 0) {
+          if (cancelled()) throw new Error("stopped");
+          const stampText = spaceStamp(startMs + minute * 60000, city.tz);
+          const fraction = fineTotal ? fineDone / fineTotal : 1;
+          progress(0.84 + 0.14 * fraction, `Уточняю минуты · ${stampText}`);
+          await new Promise((resolve) => setTimeout(resolve, 0));
+        }
       }
-      const stampText = spaceStamp(startMs + endMin * 60000, city.tz);
-      progress(0.84 + 0.14 * (s + 1) / spans.length, `Уточняю минуты · ${stampText}`);
     }
     if (!fine.length) throw new Error("Не удалось уточнить интервалы.");
+    progress(0.98, "Собираю окна");
+    await new Promise((resolve) => setTimeout(resolve, 0));
 
     function packMode(scoreIndex, best, includeAsc) {
       const band = includeAsc ? 1 : 3;
