@@ -1,0 +1,689 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Совпадение карт</title>
+  <style>
+    :root {
+      --paper: #f3f5fb;
+      --card: #ffffff;
+      --ink: #1c1b2e;
+      --muted: #6b6880;
+      --line: #e3e1f2;
+      --accent: #6d5efc;
+      --good: #12a37a;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      color: var(--ink);
+      background:
+        radial-gradient(900px 420px at 10% -10%, #efe9ff 0%, transparent 60%),
+        radial-gradient(700px 360px at 100% 0%, #e5fbf3 0%, transparent 55%),
+        var(--paper);
+      font: 16px/1.5 system-ui, "Segoe UI", Ubuntu, sans-serif;
+    }
+    main { max-width: 1080px; margin: 0 auto; padding: 28px 20px 64px; }
+    h1 { font-size: 40px; font-weight: 700; letter-spacing: -0.04em; margin: 0 0 8px; }
+    h2 { font-size: 26px; font-weight: 700; letter-spacing: -0.03em; margin: 36px 0 12px; }
+    p { margin: 0 0 12px; }
+    .lead { max-width: 68ch; color: var(--muted); }
+    form, .card, .series {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 20px;
+      padding: 18px;
+      box-shadow: 0 10px 30px rgba(60, 40, 120, 0.06);
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 12px;
+    }
+    label { display: block; font-size: 14px; color: var(--muted); margin-bottom: 4px; }
+    input, select, button {
+      font: inherit;
+      color: var(--ink);
+    }
+    input, select {
+      width: 100%;
+      background: #fff;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 8px 10px;
+    }
+    .actions { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin-top: 14px; }
+    .check { color: var(--ink); font-size: 16px; }
+    .check input { width: auto; margin-right: 6px; }
+    .card.dim { opacity: 0.45; }
+    button {
+      background: var(--accent);
+      color: #fff;
+      border: 0;
+      border-radius: 999px;
+      padding: 10px 18px;
+      cursor: pointer;
+    }
+    button.secondary { background: transparent; color: var(--ink); border: 1px solid var(--line); }
+    #stop { margin-bottom: 10px; }
+    button:disabled { opacity: 0.55; cursor: wait; }
+    .estimate { color: var(--muted); font-size: 15px; }
+    .bar {
+      height: 8px;
+      background: #e7e4f5;
+      border-radius: 99px;
+      overflow: hidden;
+      margin: 10px 0;
+    }
+    .bar > span { display: block; height: 100%; width: 0; background: var(--good); }
+    .error { color: var(--accent); }
+    .natal {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+      gap: 8px;
+      margin-top: 10px;
+    }
+    .natal div, .bodies div {
+      background: #fff;
+      border-radius: 10px;
+      padding: 8px 10px;
+    }
+    .k { color: var(--muted); font-size: 13px; }
+    .series { margin-top: 12px; }
+    .series h3 { margin: 0 0 4px; font-size: 22px; }
+    .live { margin: 0 0 12px; color: var(--good); }
+    .reading { margin-top: 14px; }
+    .reading h3 { margin: 0 0 4px; font-size: 18px; }
+    .weeks td, .weeks th { text-align: left; white-space: nowrap; }
+    .weeks td:first-child, .weeks th:first-child { text-align: right; }
+    table { border-collapse: collapse; width: 100%; font-size: 14px; }
+    th, td { padding: 4px 6px; text-align: center; border-bottom: 1px solid var(--line); }
+    th { color: var(--muted); font-weight: 600; }
+    .scroll { overflow-x: auto; }
+    .matrix td, .matrix th { min-width: 52px; }
+    .matrix th.mine, .matrix td.mine { background: #5b4de0; color: #f7f5ff; }
+    .matrix th.hers { background: #5b4de0; color: #f7f5ff; }
+    .aspects { margin: 8px 0 12px; }
+    .choice { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+    details { margin-top: 18px; }
+    details.card summary { margin-bottom: 12px; color: var(--ink); font-size: 20px; }
+    summary { cursor: pointer; color: var(--muted); }
+  </style>
+</head>
+<body>
+<main>
+  <h1>Совпадение карт</h1>
+  <p class="lead">Введите свои дату, время и город. Программа ищет даты рождения партнёра. Сравнение всегда одно: Марс мужчины с Луной женщины, Марс мужчины с Венерой женщины, Луна мужчины с Венерой женщины. Переключатель ниже говорит, чья дата уже введена — ваша или его. Асцендент в сумму не входит, пока вы его не включите.</p>
+
+  <form id="form">
+    <div class="grid">
+      <div>
+        <label for="date">Ваша дата рождения</label>
+        <input id="date" name="date" type="date" value="1994-09-22" required>
+      </div>
+      <div>
+        <label for="time">Время, местное</label>
+        <input id="time" name="time" type="time" value="10:05" required>
+      </div>
+      <div>
+        <label for="city">Город</label>
+        <select id="city" name="city"></select>
+      </div>
+      <div>
+        <label for="start">Искать с</label>
+        <input id="start" name="start" type="date" value="1990-01-01" required>
+      </div>
+      <div>
+        <label for="end">Искать по</label>
+        <input id="end" name="end" type="date" value="2008-12-31" required>
+      </div>
+    </div>
+    <div class="actions">
+      <label class="check"><input type="radio" name="seeker" value="man" checked> Ищет мужчина</label>
+      <label class="check"><input type="radio" name="seeker" value="woman"> Ищет женщина</label>
+    </div>
+    <div class="actions">
+      <button id="go" type="submit">Найти интервалы</button>
+      <label class="check"><input id="use-asc" type="checkbox"> Учитывать Асцендент</label>
+      <label class="check"><input id="week-mode" type="checkbox"> Недели</label>
+      <label class="check"><input id="deep-search" type="checkbox" checked> Углублённый поиск</label>
+      <span class="estimate" id="estimate"></span>
+    </div>
+    <input type="hidden" id="fold" value="">
+    <div id="choice"></div>
+  </form>
+
+  <section id="status" hidden>
+    <button id="stop" type="button" class="secondary">Остановить расчёт</button>
+    <div class="bar"><span id="bar"></span></div>
+    <p id="status-text"></p>
+    <div id="reading"></div>
+  </section>
+  <p class="error" id="error" hidden></p>
+  <section id="out"></section>
+
+  <details class="card">
+    <summary>Место конкретного человека</summary>
+    <p class="lead">После поиска введите ещё одни дату, время и город. Программа покажет балл и какой процент минут сетки выше, равен и ниже этой даты.</p>
+    <form id="rank-form">
+      <div class="grid">
+        <div>
+          <label for="rank-date">Дата рождения</label>
+          <input id="rank-date" type="date" required>
+        </div>
+        <div>
+          <label for="rank-time">Время, местное</label>
+          <input id="rank-time" type="time" value="12:00" required>
+        </div>
+        <div>
+          <label for="rank-city">Город</label>
+          <select id="rank-city"></select>
+        </div>
+      </div>
+      <div class="actions">
+        <button id="rank-go" type="submit">Показать положение</button>
+      </div>
+      <input type="hidden" id="rank-fold" value="">
+      <div id="rank-choice"></div>
+    </form>
+    <div id="rank-out"></div>
+  </details>
+
+  <h2>Таблицы совместимости</h2>
+  <p class="lead">Строка — знак женщины, столбец — знак мужчины. У Марса с Луной это Марс мужчины и Луна женщины. Шкалы симметричные: балл задаёт аспект знаков. 100 — лучшее схождение. Светло-красный — низкий балл, поднебесный — середина, бледно-травяной — высокий. Под таблицей фраза про известный знак. Она не меняется, пока идёт расчёт.</p>
+  <div id="tables"></div>
+
+  <details>
+    <summary>Как считается</summary>
+    <p>Местное время переводится в UTC по часовому поясу города из базы IANA: летнее время и реформы часов уже внутри пояса, включая московский UTC+2 осенью 1991 года.</p>
+    <p>Долготы планет и Асцендент в Плацидусе считаются прямо в браузере, тропический зодиак. В сумме Солнце, Луна и Меркурий сравниваются с одноимёнными. Марс мужчины сравнивается с Венерой и Луной женщины, Луна мужчины — с Венерой женщины. Если партнёра ищет женщина, её карта встаёт на сторону женщины, а искомые даты — на сторону мужчины. Без Асцендента интервалы держатся сутками, с ним — ещё и часами внутри суток.</p>
+    <p>Весь диапазон проходится с шагом 5 минут, каждая долгота считается заново. Точное соединение градусов добавляет к клетке таблицы не больше 4 баллов и не меняет знак на «удачный аспект».</p>
+    <p>Углублённый поиск включён по умолчанию. Сетка всё так же 5 минут, но по минутной точности берётся полоса в 8 баллов от максимума и не сужается, даже если таких участков много. Без него полоса 5 баллов и сужается, если они покрывают больше пятой части диапазона.</p>
+    <p>Режим «Недели» сортирует календарные недели, с понедельника по воскресенье, от лучшей к худшей. Место недели — средний балл лучших 20% точек сетки в 5 минут внутри этой недели. Неполная неделя на краю диапазона тоже участвует, и это отмечено.</p>
+  </details>
+</main>
+<script src="../astronomy.browser.min.js"></script>
+<script src="../data.js"></script>
+<script src="../engine.js"></script>
+<script src="../browser.js"></script>
+<script>
+const form = document.querySelector("#form");
+const city = document.querySelector("#city");
+const rankCity = document.querySelector("#rank-city");
+const rankForm = document.querySelector("#rank-form");
+const rankOut = document.querySelector("#rank-out");
+const rankChoice = document.querySelector("#rank-choice");
+const rankFold = document.querySelector("#rank-fold");
+const rankGo = document.querySelector("#rank-go");
+const out = document.querySelector("#out");
+const errorBox = document.querySelector("#error");
+const statusBox = document.querySelector("#status");
+const statusText = document.querySelector("#status-text");
+const bar = document.querySelector("#bar");
+const go = document.querySelector("#go");
+const stopBtn = document.querySelector("#stop");
+const estimate = document.querySelector("#estimate");
+const choice = document.querySelector("#choice");
+const foldInput = document.querySelector("#fold");
+let meta = null;
+let poll = null;
+
+function showError(text) {
+  errorBox.hidden = !text;
+  errorBox.textContent = text || "";
+}
+
+function cellColor(score) {
+  const t = Math.max(0, Math.min(1, (score - 30) / 64));
+  const stops = [
+    [255, 122, 166],
+    [125, 140, 255],
+    [94, 214, 168],
+  ];
+  const x = t * (stops.length - 1);
+  const i = Math.min(stops.length - 2, Math.floor(x));
+  const f = x - i;
+  const a = stops[i];
+  const b = stops[i + 1];
+  const r = Math.round(a[0] + (b[0] - a[0]) * f);
+  const g = Math.round(a[1] + (b[1] - a[1]) * f);
+  const bl = Math.round(a[2] + (b[2] - a[2]) * f);
+  return `background:rgb(${r},${g},${bl});color:#241c14`;
+}
+
+function useAsc() {
+  return document.querySelector("#use-asc").checked;
+}
+
+function api(path) {
+  return new URL(path, new URL("./api/", window.location.href)).pathname;
+}
+
+function currentSeeker() {
+  const picked = document.querySelector("input[name=seeker]:checked");
+  return picked ? picked.value : "man";
+}
+
+function linkTitle(link, seeker) {
+  return seeker === "woman" && link.woman_title ? link.woman_title : link.title;
+}
+
+function renderTables(marks) {
+  const root = document.querySelector("#tables");
+  root.innerHTML = "";
+  const seeker = (marks && marks.seeker) || currentSeeker();
+  for (const link of meta.links) {
+    const card = document.createElement("section");
+    const dim = link.key === "asc" && !useAsc();
+    card.className = dim ? "card dim" : "card";
+    card.style.marginTop = "12px";
+    const mark = marks && marks[link.key];
+    let head = "<th></th>";
+    let bodyRows = "";
+    meta.signs.forEach((sign, col) => {
+      const on = mark && mark.axis === "column" && col === mark.index;
+      head += `<th${on ? " class=\"mine\"" : ""}>${sign.slice(0, 3)}</th>`;
+    });
+    link.matrix.forEach((row, r) => {
+      const rowOn = mark && mark.axis === "row" && r === mark.index;
+      let cells = `<th${rowOn ? " class=\"hers\"" : ""}>${meta.signs[r]}</th>`;
+      row.forEach((score, col) => {
+        const on = mark && mark.axis === "column" && col === mark.index;
+        cells += `<td${on ? " class=\"mine\"" : ""} style="${cellColor(score)}">${score}</td>`;
+      });
+      bodyRows += `<tr>${cells}</tr>`;
+    });
+    const weightNote = link.in_base ? `вес ${link.weight}` : `вес ${link.weight}, только если включён`;
+    card.innerHTML = `
+      <h2>${linkTitle(link, seeker)} · ${weightNote}</h2>
+      <p class="about" data-link="${link.key}">${link.about}</p>
+      <div class="scroll"><table class="matrix"><thead><tr>${head}</tr></thead><tbody>${bodyRows}</tbody></table></div>`;
+    root.appendChild(card);
+  }
+}
+
+function renderNatal(natal) {
+  const cells = natal.bodies.map((b) =>
+    `<div><div class="k">${b.title}</div><strong>${b.sign} ${b.degree.toFixed(2)}°</strong></div>`
+  ).join("");
+  return `
+    <div class="card">
+      <h2>Ваша карта</h2>
+      <p>${natal.city}, ${natal.local}, ${natal.offset}. В UTC это ${natal.utc}.</p>
+      ${natal.note ? `<p>${natal.note}</p>` : ""}
+      <div class="natal">${cells}</div>
+    </div>`;
+}
+
+function roleHeads(seeker) {
+  if (seeker === "woman") return ["Он", "Вы"];
+  return ["Вы", "Она"];
+}
+
+function renderSeries(item, index) {
+  const [manHead, womanHead] = roleHeads((lastResult && lastResult.seeker) || currentSeeker());
+  const rows = item.links.map((b) =>
+    `<tr><td>${b.title}</td><td>${b.mine_sign} ${b.mine_degree.toFixed(2)}°</td><td>${b.her_sign} ${b.her_degree.toFixed(2)}°</td><td>${b.score.toFixed(1)}</td><td>${b.contribution.toFixed(1)}</td></tr>`
+  ).join("");
+  const windows = item.windows.map((w) => `<li>${w.label} · ${w.score.toFixed(1)}</li>`).join("");
+  const more = item.hidden_windows ? `<p>Ещё окон в этой серии: ${item.hidden_windows}.</p>` : "";
+  return `
+    <article class="series">
+      <h3>${index + 1}. ${item.span}</h3>
+      <p class="score">Балл ${item.score.toFixed(1)}. Лучшая минута: ${item.peak_label}.</p>
+      <p>Окно пика: ${item.peak_window}. Окон в серии: ${item.window_count}.</p>
+      <ul>${windows}</ul>
+      ${more}
+      <table>
+        <thead><tr><th>Связь</th><th>${manHead}</th><th>${womanHead}</th><th>Балл</th><th>Вклад</th></tr></thead>
+        <tbody>${rows}</tbody>
+      </table>
+    </article>`;
+}
+
+let lastResult = null;
+let mineSignature = "";
+let readingSignature = "";
+
+function applyReadings(readings, running) {
+  if (!readings || !meta) return;
+  const signature = readings.map((row) => `${row.key}:${row.axis}:${row.mine_index}:${row.title}`).join("|");
+  if (signature !== mineSignature) {
+    mineSignature = signature;
+    const marks = {seeker: currentSeeker()};
+    readings.forEach((row) => {
+      marks[row.key] = {axis: row.axis || "column", index: row.mine_index, title: row.title};
+    });
+    renderTables(marks);
+  }
+  readings.forEach((row) => {
+    const about = document.querySelector(`#tables .about[data-link="${row.key}"]`);
+    if (about && about.textContent !== row.advice) about.textContent = row.advice;
+  });
+  const root = document.querySelector("#reading");
+  const visible = readings.filter((row) => row.key !== "asc" || useAsc());
+  if (!running) {
+    root.innerHTML = "";
+    readingSignature = "";
+    return;
+  }
+  const adviceKey = visible.map((row) => row.advice).join("\n");
+  if (adviceKey !== readingSignature) {
+    readingSignature = adviceKey;
+    root.innerHTML = visible.map((row) => {
+      const link = meta.links.find((item) => item.key === row.key);
+      const title = row.title || linkTitle(link, currentSeeker());
+      return `<article class="reading"><h3>${title}</h3><p class="advice"></p></article>`;
+    }).join("");
+    root.querySelectorAll(".reading").forEach((article, index) => {
+      article.querySelector(".advice").textContent = visible[index].advice;
+    });
+  }
+}
+
+function weekMode() {
+  return document.querySelector("#week-mode").checked;
+}
+
+function renderWeeks(weeks) {
+  const rows = weeks.map((week) => `
+    <tr>
+      <td>${week.place}</td>
+      <td>${week.label}${week.partial ? " · неполная" : ""}</td>
+      <td>${week.score.toFixed(1)}</td>
+      <td>${week.peak_label} · ${week.peak_score.toFixed(1)}</td>
+      <td>${Number.isFinite(week.mean) ? week.mean.toFixed(1) : "—"}</td>
+    </tr>`).join("");
+  return `
+    <div class="scroll"><table class="weeks">
+      <thead><tr><th>Место</th><th>Неделя</th><th>Лучшие 20%</th><th>Лучшая минута</th><th>Вся неделя</th></tr></thead>
+      <tbody>${rows}</tbody>
+    </table></div>`;
+}
+
+function renderResult(result) {
+  lastResult = result;
+  const byBody = Object.fromEntries(result.natal.bodies.map((b) => [b.key, b.sign_index]));
+  const marks = {seeker: result.seeker || "man"};
+  for (const link of meta.links) {
+    if (marks.seeker === "woman") {
+      marks[link.key] = {axis: "row", index: byBody[link.her_key]};
+    } else {
+      marks[link.key] = {axis: "column", index: byBody[link.mine_key]};
+    }
+  }
+  renderTables(marks);
+  const mode = useAsc() ? result.with_asc : result.without_asc;
+  const modeText = useAsc()
+    ? "Асцендент входит в балл."
+    : "Асцендент в балл не входит.";
+  if (weekMode()) {
+    const weeks = mode.weeks || [];
+    out.innerHTML = `
+      ${renderNatal(result.natal)}
+      <h2>Недели от лучшей к худшей</h2>
+      <p class="lead">${modeText} Место недели — средний балл лучших 20% точек сетки в 5 минут внутри неё. Неделя с понедельника по воскресенье. Расчётов: ${result.calculations.toLocaleString("ru-RU")}.</p>
+      ${weeks.length ? renderWeeks(weeks) : "<p>Недель нет.</p>"}`;
+    return;
+  }
+  const series = mode.series.map(renderSeries).join("");
+  const intervalText = useAsc()
+    ? "Асцендент входит в балл, поэтому окна короче и привязаны к часу."
+    : "Асцендент выключен: час почти не двигает балл, остаются сутки и точный градус.";
+  out.innerHTML = `
+    ${renderNatal(result.natal)}
+    <h2>Лучшие интервалы</h2>
+    <p class="lead">Максимум в диапазоне: ${mode.score_max.toFixed(1)}. ${intervalText} Сетка ${result.coarse_minutes} минут, границы окон посчитаны поминутно. Расчётов: ${result.calculations.toLocaleString("ru-RU")}.</p>
+    ${series || "<p>Интервалов нет.</p>"}`;
+}
+
+async function loadMeta() {
+  const response = await fetch(api("meta"));
+  meta = await response.json();
+  const options = meta.cities.map((item) =>
+    `<option value="${item.key}">${item.title}</option>`
+  ).join("");
+  city.innerHTML = options;
+  rankCity.innerHTML = options;
+  renderTables(null);
+}
+
+document.querySelector("#use-asc").addEventListener("change", () => {
+  if (lastResult) renderResult(lastResult);
+  else if (meta) renderTables(null);
+});
+document.querySelector("#week-mode").addEventListener("change", () => {
+  if (lastResult) renderResult(lastResult);
+});
+
+function updateEstimate() {
+  const start = new Date(form.start.value);
+  const end = new Date(form.end.value);
+  if (!form.start.value || !form.end.value || end < start) {
+    estimate.textContent = "";
+    return;
+  }
+  const minutes = (end - start) / 60000 + 24 * 60;
+  const calcs = minutes / 5;
+  const seconds = Math.round(calcs / 14000 + minutes / 5 / 70000);
+  const pretty = seconds < 90 ? `около ${Math.max(seconds, 1)} с` : `около ${Math.max(1, Math.round(seconds / 60))} мин`;
+  const deep = document.querySelector("#deep-search").checked
+    ? " Углублённый: по минутам берётся более широкая полоса, не только самый верх."
+    : "";
+  estimate.textContent = `Шаг 5 минут, ${pretty} на полный проход.${deep}`;
+}
+
+form.start.addEventListener("change", updateEstimate);
+form.end.addEventListener("change", updateEstimate);
+document.querySelector("#deep-search").addEventListener("change", updateEstimate);
+
+function payload() {
+  const data = {
+    date: form.date.value,
+    time: form.time.value,
+    city: form.city.value,
+    start: form.start.value,
+    end: form.end.value,
+    deep: document.querySelector("#deep-search").checked,
+    seeker: currentSeeker(),
+  };
+  if (foldInput.value !== "") data.fold = Number(foldInput.value);
+  return data;
+}
+
+async function pollStatus() {
+  const response = await fetch(api("status"));
+  const data = await response.json();
+  statusBox.hidden = false;
+  bar.style.width = `${Math.round((data.progress || 0) * 100)}%`;
+  stopBtn.hidden = !data.running;
+  statusText.textContent = data.running
+    ? `Считаю… ${Math.round((data.progress || 0) * 100)}%. ${data.message || ""}`
+    : (data.message || "");
+  applyReadings(data.readings, data.running);
+  if (data.running && data.natal && !out.querySelector(".card")) {
+    out.innerHTML = renderNatal(data.natal);
+  }
+  if (data.error) {
+    clearInterval(poll);
+    poll = null;
+    go.disabled = false;
+    stopBtn.hidden = true;
+    showError(data.error);
+    statusBox.hidden = true;
+    return;
+  }
+  if (!data.running && data.stopped) {
+    clearInterval(poll);
+    poll = null;
+    go.disabled = false;
+    stopBtn.hidden = true;
+    statusBox.hidden = false;
+    statusText.textContent = "Расчёт остановлен.";
+    return;
+  }
+  if (!data.running && data.result) {
+    clearInterval(poll);
+    poll = null;
+    go.disabled = false;
+    stopBtn.hidden = true;
+    statusBox.hidden = true;
+    renderResult(data.result);
+    applyReadings(data.readings, false);
+  }
+}
+
+form.addEventListener("submit", async (event) => {
+  event.preventDefault();
+  showError("");
+  choice.innerHTML = "";
+  go.disabled = true;
+  const response = await fetch(api("search"), {
+    method: "POST",
+    headers: {"Content-Type": "application/json"},
+    body: JSON.stringify(payload()),
+  });
+  const data = await response.json();
+  if (!response.ok) {
+    go.disabled = false;
+    showError(data.error || "Не удалось начать расчёт.");
+    return;
+  }
+  if (data.need_choice) {
+    go.disabled = false;
+    choice.innerHTML = "<p>Это местное время было дважды. Какой проход взять?</p>";
+    const box = document.createElement("div");
+    box.className = "choice";
+    data.options.forEach((option) => {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "secondary";
+      button.textContent = `${option.offset}, UTC ${option.utc}`;
+      button.addEventListener("click", () => {
+        foldInput.value = String(option.fold);
+        form.requestSubmit();
+      });
+      box.appendChild(button);
+    });
+    choice.appendChild(box);
+    return;
+  }
+  foldInput.value = "";
+  out.innerHTML = "";
+  rankOut.innerHTML = "";
+  rankChoice.innerHTML = "";
+  mineSignature = "";
+  readingSignature = "";
+  statusBox.hidden = false;
+  stopBtn.hidden = false;
+  stopBtn.disabled = false;
+  if (poll) clearInterval(poll);
+  poll = setInterval(pollStatus, 700);
+  pollStatus();
+});
+
+stopBtn.addEventListener("click", async () => {
+  stopBtn.disabled = true;
+  statusText.textContent = "Останавливаю…";
+  try {
+    await fetch(api("stop"), {method: "POST"});
+  } catch (err) {
+    stopBtn.disabled = false;
+    showError("Не удалось остановить расчёт.");
+  }
+});
+
+function pctLabel(part, total) {
+  if (!total || part <= 0) return "0,0%";
+  const value = part / total * 100;
+  if (value < 0.1) return "меньше 0,1%";
+  if (value > 99.9 && part < total) return "больше 99,9%";
+  return value.toLocaleString("ru-RU", {minimumFractionDigits: 1, maximumFractionDigits: 1}) + "%";
+}
+
+function renderRank(data) {
+  const cells = data.bodies.map((b) =>
+    `<div><div class="k">${b.title}</div><strong>${b.sign} ${b.degree.toFixed(2)}°</strong></div>`
+  ).join("");
+  const [manHead, womanHead] = roleHeads(data.seeker || "man");
+  const rows = data.links.map((b) =>
+    `<tr><td>${b.title}</td><td>${b.mine_sign} ${b.mine_degree.toFixed(2)}°</td><td>${b.her_sign} ${b.her_degree.toFixed(2)}°</td><td>${b.score.toFixed(1)}</td></tr>`
+  ).join("");
+  const below = Math.max(0, data.total - data.better - data.tied);
+  const where = data.inside
+    ? "Минута входит в годы поиска."
+    : "Эта минута вне лет поиска. Проценты посчитаны по её баллу в том же ряду.";
+  const ascNote = data.asc ? "Асцендент в балле учтён." : "Асцендент в балле не учтён.";
+  rankOut.innerHTML = `
+    <p class="score">Балл ${data.score.toFixed(1)}. Ниже этой даты ${pctLabel(below, data.total)} минут сетки.</p>
+    <p>Выше — ${pctLabel(data.better, data.total)}. С тем же баллом — ${pctLabel(data.tied, data.total)}. ${where} ${ascNote}</p>
+    <p>${data.city}, ${data.local}, ${data.offset}. В UTC это ${data.utc}.</p>
+    <div class="natal">${cells}</div>
+    <table>
+      <thead><tr><th>Связь</th><th>${manHead}</th><th>${womanHead}</th><th>Балл</th></tr></thead>
+      <tbody>${rows}</tbody>
+    </table>`;
+}
+
+rankForm.addEventListener("submit", async (event) => {
+  event.preventDefault();
+  showError("");
+  rankChoice.innerHTML = "";
+  rankGo.disabled = true;
+  const body = {
+    date: document.querySelector("#rank-date").value,
+    time: document.querySelector("#rank-time").value,
+    city: rankCity.value,
+    asc: useAsc(),
+  };
+  if (rankFold.value !== "") body.fold = Number(rankFold.value);
+  try {
+    const response = await fetch(api("rank"), {
+      method: "POST",
+      headers: {"Content-Type": "application/json"},
+      body: JSON.stringify(body),
+    });
+    const data = await response.json();
+    rankGo.disabled = false;
+    if (!response.ok) {
+      rankOut.innerHTML = "";
+      showError(data.error || "Не удалось посчитать место.");
+      return;
+    }
+    if (data.need_choice) {
+      rankChoice.innerHTML = "<p>Это местное время было дважды. Какой проход взять?</p>";
+      const box = document.createElement("div");
+      box.className = "choice";
+      data.options.forEach((option) => {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "secondary";
+        button.textContent = `${option.offset}, UTC ${option.utc}`;
+        button.addEventListener("click", () => {
+          rankFold.value = String(option.fold);
+          rankForm.requestSubmit();
+        });
+        box.appendChild(button);
+      });
+      rankChoice.appendChild(box);
+      return;
+    }
+    rankFold.value = "";
+    renderRank(data);
+  } catch (err) {
+    rankGo.disabled = false;
+    showError("Не удалось посчитать место.");
+  }
+});
+
+for (const input of document.querySelectorAll("input[name=seeker]")) {
+  input.addEventListener("change", () => {
+    if (!lastResult && meta) renderTables(null);
+  });
+}
+
+loadMeta().then(updateEstimate);
+</script>
+</body>
+</html>
