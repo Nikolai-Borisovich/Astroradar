@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Характер и дата</title>
+  <title>Астрорадар</title>
   <style>
     :root {
       --paper: #f3f5fb;
@@ -124,6 +124,7 @@
     details { margin-top: 22px; }
     summary { cursor: pointer; color: var(--muted); }
     .modes { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 22px; }
+    .modes button { background: transparent; color: var(--ink); border: 1px solid var(--line); }
     .modes button[aria-pressed="true"] { background: var(--accent); color: #fff; border-color: transparent; }
     #partner-frame { width: 100%; height: calc(100vh - 140px); border: 0; background: var(--paper); }
   </style>
@@ -131,10 +132,10 @@
 <body>
 <main>
   <div class="modes">
-    <button id="tab-date" type="button" aria-pressed="true">Поиск даты</button>
-    <button id="tab-partner" type="button" class="secondary" aria-pressed="false">Поиск партнёра</button>
+    <button id="tab-date" type="button" aria-pressed="false">Поиск даты</button>
+    <button id="tab-partner" type="button" aria-pressed="true">Поиск партнёра</button>
   </div>
-  <div id="pane-date">
+  <div id="pane-date" hidden>
   <h1>Характер и дата</h1>
   <p class="lead">Можно пройти шесть коротких тестов или сразу задать для каждой планеты знак либо стихию: огонь, землю, воздух или воду. Программа ищет дни и часы, когда в Москве небо было ближе всего к этому набору. Город один: Москва, время московское.</p>
 
@@ -210,8 +211,8 @@
     <p>Меркурий не отходит от Солнца дальше соседнего знака, Венера — не дальше двух. Если тест просит невозможную пару, окно всё равно находится по остальным точкам, и в карточке сказано, что речь или вкус в эти даты слабее ответа.</p>
   </details>
   </div>
-  <section id="pane-partner" hidden>
-    <iframe id="partner-frame" title="Поиск партнёра"></iframe>
+  <section id="pane-partner">
+    <iframe id="partner-frame" title="Поиск партнёра" src="partner/"></iframe>
   </section>
 </main>
 <script src="astronomy.browser.min.js"></script>
