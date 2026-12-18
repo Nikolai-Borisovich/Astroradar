@@ -91,22 +91,39 @@
     return Math.floor(norm(lon) / 30) % 12;
   }
 
+  const zoneFormats = {};
+
   function partsInZone(ms, timeZone) {
+    let format = zoneFormats[timeZone];
+    if (!format) {
+      format = new Intl.DateTimeFormat("en-US", {
+        timeZone,
+        hourCycle: "h23",
+        year: "numeric",
+        month: "2-digit",
+        day: "2-digit",
+        hour: "2-digit",
+        minute: "2-digit",
+        second: "2-digit",
+      });
+      zoneFormats[timeZone] = format;
+    }
     const bag = {};
-    for (const part of new Intl.DateTimeFormat("en-US", {
-      timeZone,
-      hourCycle: "h23",
-      year: "numeric",
-      month: "2-digit",
-      day: "2-digit",
-      hour: "2-digit",
-      minute: "2-digit",
-      second: "2-digit",
-    }).formatToParts(new Date(ms))) {
+    for (const part of format.formatToParts(new Date(ms))) {
       if (part.type !== "literal") bag[part.type] = part.value;
     }
     if (bag.hour === "24") bag.hour = "00";
     return bag;
+  }
+
+  let lastBreath = 0;
+
+  async function breathe(cancelled) {
+    const now = performance.now();
+    if (now - lastBreath < 40) return;
+    lastBreath = now;
+    if (cancelled && cancelled()) throw new Error("stopped");
+    await new Promise((resolve) => setTimeout(resolve, 0));
   }
 
   function offsetMinutes(ms, timeZone) {
@@ -526,13 +543,13 @@
         const score = momentScore(weights, signsOf(new Date(moment), MOSCOW.lat, MOSCOW.lon));
         samples.push([moment, score]);
         if (score > dayBest) dayBest = score;
+        await breathe(cancelled);
       }
       daily.push({date: dateKey(...cursor), score: roundDigits(dayBest, 1)});
       if (dayBest > best) best = dayBest;
       done += 1;
       if (done === 1 || done === total || done % 3 === 0) {
         progress(done / total, `Смотрю ${cursor[0]}`);
-        await new Promise((resolve) => setTimeout(resolve, 0));
       }
       cursor = next;
     }
@@ -870,12 +887,14 @@
     return series;
   }
 
-  function windowsFor(fine, scoreIndex, best, band) {
+  async function windowsFor(fine, scoreIndex, best, band) {
     const threshold = best - band;
     const raw = [];
     let run = null;
     let prev = null;
-    for (const point of fine) {
+    for (let index = 0; index < fine.length; index += 1) {
+      if ((index & 8191) === 0) await breathe();
+      const point = fine[index];
       const minute = point[0];
       const total = point[scoreIndex];
       const continuous = prev !== null && minute === prev + 1;
@@ -897,15 +916,17 @@
     return series.slice(0, 12);
   }
 
-  function rankWeeks(scores, startMs, timeZone) {
+  async function rankWeeks(scores, startMs, timeZone) {
     const buckets = new Map();
-    scores.forEach((score, index) => {
+    for (let index = 0; index < scores.length; index += 1) {
+      if ((index & 8191) === 0) await breathe();
+      const score = scores[index];
       const part = localParts(startMs + index * 5 * 60000, timeZone);
       const iso = isoWeek(part.y, part.m, part.d);
       const key = `${iso.year}-${iso.week}`;
       if (!buckets.has(key)) buckets.set(key, []);
       buckets.get(key).push([score, part]);
-    });
+    }
     const weeks = [];
     for (const [key, points] of buckets) {
       const [year, week] = key.split("-").map(Number);
@@ -959,18 +980,19 @@
     progress(0, "Считаю карту каждые пять минут");
     let lastReport = 0;
     for (let i = 0; i < coarseN; i += 1) {
-      if ((i & 255) === 0 && cancelled()) throw new Error("stopped");
       const minute = i * 5;
       const other = longitudes(new Date(startMs + minute * 60000), city.lat, city.lon);
       const [withAsc, without] = scoreBoth(...manAndWoman(natal, other, seeker));
       scoresWith[i] = withAsc;
       scoresWithout[i] = without;
       calculations += 1;
-      if (i - lastReport >= 2500 || i + 1 === coarseN) {
-        lastReport = i;
-        const stampText = spaceStamp(startMs + minute * 60000, city.tz);
-        progress(0.82 * (i + 1) / coarseN, stampText);
-        await new Promise((resolve) => setTimeout(resolve, 0));
+      if (performance.now() - lastBreath >= 40 || i + 1 === coarseN) {
+        if (cancelled()) throw new Error("stopped");
+        if (i - lastReport >= 400 || i + 1 === coarseN) {
+          lastReport = i;
+          progress(0.82 * (i + 1) / coarseN, spaceStamp(startMs + minute * 60000, city.tz));
+        }
+        await breathe(cancelled);
       }
     }
     const spans = mergeSpans(prepareSpans(scoresWith, deep).concat(prepareSpans(scoresWithout, deep)));
@@ -995,12 +1017,11 @@
         if (without > fineWithout) fineWithout = without;
         calculations += 1;
         fineDone += 1;
-        if ((fineDone & 1023) === 0) {
+        if (performance.now() - lastBreath >= 40) {
           if (cancelled()) throw new Error("stopped");
-          const stampText = spaceStamp(startMs + minute * 60000, city.tz);
           const fraction = fineTotal ? fineDone / fineTotal : 1;
-          progress(0.84 + 0.14 * fraction, `Уточняю минуты · ${stampText}`);
-          await new Promise((resolve) => setTimeout(resolve, 0));
+          progress(0.84 + 0.14 * fraction, `Уточняю минуты · ${spaceStamp(startMs + minute * 60000, city.tz)}`);
+          await breathe(cancelled);
         }
       }
     }
@@ -1008,9 +1029,9 @@
     progress(0.98, "Собираю окна");
     await new Promise((resolve) => setTimeout(resolve, 0));
 
-    function packMode(scoreIndex, best, includeAsc) {
+    async function packMode(scoreIndex, best, includeAsc) {
       const band = includeAsc ? 1 : 3;
-      const series = windowsFor(fine, scoreIndex, best, band).map((item) => {
+      const series = (await windowsFor(fine, scoreIndex, best, band)).map((item) => {
         const peakMs = startMs + item.peakMin * 60000;
         const partner = longitudes(new Date(peakMs), city.lat, city.lon);
         const [, parts] = explain(...manAndWoman(natal, partner, seeker), includeAsc, seeker);
@@ -1049,10 +1070,10 @@
       return {score_max: roundDigits(best, 1), series};
     }
 
-    const withAsc = packMode(1, fineWith, true);
-    const withoutAsc = packMode(2, fineWithout, false);
-    withAsc.weeks = rankWeeks(scoresWith, startMs, city.tz);
-    withoutAsc.weeks = rankWeeks(scoresWithout, startMs, city.tz);
+    const withAsc = await packMode(1, fineWith, true);
+    const withoutAsc = await packMode(2, fineWithout, false);
+    withAsc.weeks = await rankWeeks(scoresWith, startMs, city.tz);
+    withoutAsc.weeks = await rankWeeks(scoresWithout, startMs, city.tz);
     progress(1, "Готово");
     return {
       grid: {scores_with: scoresWith, scores_without: scoresWithout, start_utc: startMs, end_utc: endMs, seeker, natal},
