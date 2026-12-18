@@ -768,7 +768,10 @@
   }
 
   function highSpans(scores, margin) {
-    const best = Math.max(...scores);
+    let best = scores[0];
+    for (let i = 1; i < scores.length; i += 1) {
+      if (scores[i] > best) best = scores[i];
+    }
     return [runsOf(scores.map((score) => score >= best - margin)), best];
   }
 
