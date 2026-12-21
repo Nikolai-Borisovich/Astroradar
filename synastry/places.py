@@ -116,7 +116,7 @@ def resolve_local(date, time, tz_name, fold=None):
         back = info["utc_dt"].astimezone(zone)
         raise TimeInputError(
             "Этого показания часов не было: стрелки перевели вперёд. "
-            f"Рядом существующее время — {back.strftime('%H:%M')} "
+            f"Рядом существующее время: {back.strftime('%H:%M')} "
             f"({offset_label(back.utcoffset())})."
         )
     return info

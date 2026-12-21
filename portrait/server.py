@@ -25,8 +25,13 @@ from portrait.score import (
 )
 
 ROOT = Path(__file__).resolve().parent
+SITE = ROOT.parent
 INDEX = ROOT / "index.html"
 PARTNER_INDEX = ROOT.parent / "synastry" / "index.html"
+STATIC = {
+    "/sky.css": (SITE / "sky.css", "text/css; charset=utf-8"),
+    "/sky.js": (SITE / "sky.js", "text/javascript; charset=utf-8"),
+}
 HOST = "127.0.0.1"
 PORT = 8766
 
@@ -184,6 +189,10 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_GET(self):
         path = urlparse(self.path).path
+        if path in STATIC:
+            file_path, content_type = STATIC[path]
+            self._send(200, file_path.read_bytes(), content_type)
+            return
         if path in ("/partner", "/partner/"):
             self._send(200, PARTNER_INDEX.read_text(encoding="utf-8"), "text/html; charset=utf-8")
             return

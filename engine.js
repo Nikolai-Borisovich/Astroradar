@@ -1,5 +1,5 @@
 /* Расчёт в браузере: знаки, окна даты и поиск партнёра.
-   Долготы — astronomy-engine. На контрольном моменте знаки совпадают
+   Долготы считает astronomy-engine. На контрольном моменте знаки совпадают
    со Swiss Ephemeris. */
 (function () {
   const DATA = window.ASTRO_DATA;
@@ -217,7 +217,7 @@
     if (!hits.length) {
       const probe = Date.UTC(y, m - 1, d, h, mi);
       const bag = partsInZone(probe, timeZone);
-      throw new Error(`Этого показания часов не было: стрелки перевели вперёд. Рядом существующее время — ${bag.hour}:${bag.minute} (${offsetLabel(offsetMinutes(probe, timeZone))}).`);
+      throw new Error(`Этого показания часов не было: стрелки перевели вперёд. Рядом существующее время: ${bag.hour}:${bag.minute} (${offsetLabel(offsetMinutes(probe, timeZone))}).`);
     }
     if (hits.length > 1 && (fold === null || fold === undefined || fold === "")) {
       const error = new Error("время было дважды");
@@ -662,11 +662,11 @@
       const [column, ranked] = columnOf(link, herIndex);
       const place = ranked.indexOf(mineIndex) + 1;
       const [fixedName, otherName] = WOMAN_ENDS[link.key];
-      return `${bestLine(link, herIndex, fixedName, otherName)} Сейчас у него ${DATA.signIn[mineIndex]} — ${column[mineIndex]} баллов, ${place}-е место из 12.`;
+      return `${bestLine(link, herIndex, fixedName, otherName)} Сейчас у него ${DATA.signIn[mineIndex]}: ${column[mineIndex]} баллов, ${place}-е место из 12.`;
     }
     const [column, ranked] = columnOf(link, mineIndex);
     const place = ranked.indexOf(herIndex) + 1;
-    return `${ownAdvice(link, mineIndex)} Сейчас у неё ${DATA.signIn[herIndex]} — ${column[herIndex]} баллов, ${place}-е место из 12.`;
+    return `${ownAdvice(link, mineIndex)} Сейчас у неё ${DATA.signIn[herIndex]}: ${column[herIndex]} баллов, ${place}-е место из 12.`;
   }
 
   function explain(man, woman, includeAsc, seeker) {

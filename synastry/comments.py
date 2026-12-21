@@ -434,7 +434,7 @@ LINES = {
             "неторопливой манеры, которую не надо расшифровывать",
         ),
         (
-            "первое впечатление — разговор, а не осмотр",
+            "первое впечатление: разговор, а не осмотр",
             "странной, но дружелюбной дистанции",
             "живого лица, которое меняется вместе с темой",
         ),
@@ -569,14 +569,14 @@ def describe_match(link, mine_index, her_index, seeker="man"):
         fixed_name, other_name = WOMAN_ENDS[link.key]
         return (
             f"{_best_line(link, her_index, fixed_name, other_name)} "
-            f"Сейчас у него {SIGN_IN[mine_index]} — {here} баллов, {place}-е место из 12."
+            f"Сейчас у него {SIGN_IN[mine_index]}: {here} баллов, {place}-е место из 12."
         )
     column, ranked = _column(link, mine_index)
     place = ranked.index(her_index) + 1
     here = column[her_index]
     return (
         f"{own_advice(link, mine_index)} "
-        f"Сейчас у неё {SIGN_IN[her_index]} — {here} баллов, {place}-е место из 12."
+        f"Сейчас у неё {SIGN_IN[her_index]}: {here} баллов, {place}-е место из 12."
     )
 
 
