@@ -538,7 +538,9 @@
     let best = -1;
     let cursor = start;
     let done = 0;
-    const total = span + 1;
+    const total = Math.round(
+      (Date.UTC(end[0], end[1] - 1, end[2]) - Date.UTC(start[0], start[1] - 1, start[2])) / 86400000,
+    ) + 1;
     while (dateKey(...cursor) <= dateKey(...end)) {
       if (cancelled()) throw new Error("stopped");
       const next = addDays(...cursor, 1);
