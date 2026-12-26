@@ -28,11 +28,10 @@
 
 ## Локальный запуск
 
-Нужны Python 3 и зависимость из `requirements.txt`.
+Нужны Python 3 и компилятор `gcc`. При первом запуске сервер сам собирает расчёт из C-файлов astronomy-engine.
 
 ```bash
 python3 -m venv venv
-./venv/bin/pip install -r requirements.txt
 ./venv/bin/python portrait.py
 ```
 
@@ -46,7 +45,7 @@ python3 -m venv venv
 
 Тогда страница будет на http://127.0.0.1:8765
 
-Локальный сервер считает долготы через Swiss Ephemeris. Страница на GitHub Pages считает их в браузере.
+Локальный сервер считает долготы C-версией astronomy-engine. Страница на GitHub Pages считает их той же библиотекой в браузере.
 
 ## Что лежит в репозитории
 
@@ -54,9 +53,10 @@ python3 -m venv venv
 - `portrait.py`, `portrait/` — поиск даты.
 - `match.py`, `synastry/` — поиск партнёра.
 - `astronomy.browser.min.js` — astronomy-engine, расчёт долгот в браузере.
+- `synastry/native/` — та же библиотека на C для локального сервера.
 
 Таблицы, черновики и виртуальное окружение в репозиторий не входят.
 
 ## Лицензии сторонних частей
 
-См. `THIRD_PARTY_NOTICES.md`. Страница в браузере считает положения планет библиотекой astronomy-engine (MIT). Локальный сервер использует Swiss Ephemeris, у которой лицензия AGPL или коммерческая. Поэтому весь репозиторий нельзя объявить лицензией MIT.
+Код проекта — MIT, файл `LICENSE`. Сторонние части перечислены в `THIRD_PARTY_NOTICES.md`. И браузер, и локальный сервер считают положения планет библиотекой astronomy-engine (MIT).

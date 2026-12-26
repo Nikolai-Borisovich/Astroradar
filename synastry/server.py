@@ -8,7 +8,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import urlparse
 
-from synastry.chart import assert_reference, jd_from_utc, longitudes, positions_payload
+from synastry.chart import assert_reference, longitudes, positions_payload, ut_from_utc
 from synastry.comments import assert_lines, readings_for
 from synastry.places import AmbiguousTime, CITIES, TimeInputError, resolve_local
 from synastry.search import SearchStopped, search
@@ -123,7 +123,7 @@ def _start_job(payload):
         }
 
     natal_lons = longitudes(
-        jd_from_utc(moment["utc_dt"]),
+        ut_from_utc(moment["utc_dt"]),
         city["lat"],
         city["lon"],
     )
@@ -259,7 +259,7 @@ def _rank_person(payload):
         start_utc = grid["start_utc"]
         end_utc = grid["end_utc"]
 
-    their_lons = longitudes(jd_from_utc(moment["utc_dt"]), city["lat"], city["lon"])
+    their_lons = longitudes(ut_from_utc(moment["utc_dt"]), city["lat"], city["lon"])
     include_asc = bool(payload.get("asc"))
     man, woman = man_and_woman(natal_lons, their_lons, seeker)
     with_asc, without = score_both(man, woman)

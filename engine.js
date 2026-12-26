@@ -1,6 +1,5 @@
 /* Расчёт в браузере: знаки, окна даты и поиск партнёра.
-   Долготы считает astronomy-engine. На контрольном моменте знаки совпадают
-   со Swiss Ephemeris. */
+   Долготы считает astronomy-engine, та же модель, что на локальном сервере. */
 (function () {
   const DATA = window.ASTRO_DATA;
   const SIGNS = DATA.signs;

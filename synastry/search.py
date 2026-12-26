@@ -13,7 +13,7 @@ import math
 from datetime import datetime, timedelta
 from zoneinfo import ZoneInfo
 
-from synastry.chart import jd_from_utc, longitudes
+from synastry.chart import longitudes, ut_from_utc
 from synastry.places import local_midnight_utc
 from synastry.tables import explain, man_and_woman, score_both
 
@@ -166,14 +166,14 @@ def _score_pair(seeker_lons, partner_lons, seeker):
     return score_both(man, woman)
 
 
-def _pack_mode(fine, score_index, best, include_asc, natal, jd0, lat, lon, to_local, seeker):
+def _pack_mode(fine, score_index, best, include_asc, natal, ut0, lat, lon, to_local, seeker):
     band = 1.0 if include_asc else FINE_BAND
     series = _windows_for(fine, score_index, best, band)
     built = []
     for item in series:
         peak_local = to_local(item["peak_min"])
-        jd = jd0 + item["peak_min"] / 1440.0
-        partner = longitudes(jd, lat, lon)
+        ut = ut0 + item["peak_min"] / 1440.0
+        partner = longitudes(ut, lat, lon)
         man, woman = man_and_woman(natal, partner, seeker)
         _total, parts = explain(man, woman, include_asc, seeker)
         windows_out = []
@@ -274,7 +274,7 @@ def search(natal, lat, lon, tz_name, start_date, end_date, progress=None, should
     if coarse_n < 1:
         raise ValueError("Диапазон слишком короткий.")
 
-    jd0 = jd_from_utc(start_utc)
+    ut0 = ut_from_utc(start_utc)
     natal_lons = natal
     scores_with = [0.0] * coarse_n
     scores_without = [0.0] * coarse_n
@@ -292,8 +292,8 @@ def search(natal, lat, lon, tz_name, start_date, end_date, progress=None, should
         if (i & 255) == 0 and should_stop is not None and should_stop():
             raise SearchStopped()
         minute = i * COARSE_MINUTES
-        jd = jd0 + minute / 1440.0
-        other = longitudes(jd, lat, lon)
+        ut = ut0 + minute / 1440.0
+        other = longitudes(ut, lat, lon)
         with_asc, without = _score_pair(natal_lons, other, seeker)
         scores_with[i] = with_asc
         scores_without[i] = without
@@ -327,8 +327,8 @@ def search(natal, lat, lon, tz_name, start_date, end_date, progress=None, should
         while minute <= end_min:
             if (minute & 127) == 0 and should_stop is not None and should_stop():
                 raise SearchStopped()
-            jd = jd0 + minute / 1440.0
-            other = longitudes(jd, lat, lon)
+            ut = ut0 + minute / 1440.0
+            other = longitudes(ut, lat, lon)
             with_asc, without = _score_pair(natal_lons, other, seeker)
             fine.append((minute, with_asc, without))
             if with_asc > fine_with:
@@ -354,8 +354,8 @@ def search(natal, lat, lon, tz_name, start_date, end_date, progress=None, should
         return (start_utc + timedelta(minutes=minute)).astimezone(zone)
 
     report(1.0, "Готово")
-    with_asc = _pack_mode(fine, 1, fine_with, True, natal_lons, jd0, lat, lon, to_local, seeker)
-    without_asc = _pack_mode(fine, 2, fine_without, False, natal_lons, jd0, lat, lon, to_local, seeker)
+    with_asc = _pack_mode(fine, 1, fine_with, True, natal_lons, ut0, lat, lon, to_local, seeker)
+    without_asc = _pack_mode(fine, 2, fine_without, False, natal_lons, ut0, lat, lon, to_local, seeker)
     with_asc["weeks"] = _rank_weeks(scores_with, start_utc, zone)
     without_asc["weeks"] = _rank_weeks(scores_without, start_utc, zone)
     return {

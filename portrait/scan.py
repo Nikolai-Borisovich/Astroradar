@@ -9,7 +9,7 @@
 from datetime import date, datetime, timedelta
 from zoneinfo import ZoneInfo
 
-from synastry.chart import jd_from_utc, longitudes
+from synastry.chart import longitudes, ut_from_utc
 from synastry.places import TimeInputError, local_midnight_utc, offset_label
 from synastry.tables import BODIES, SIGNS, sign_index
 
@@ -78,7 +78,7 @@ def _gap(a, b):
 
 
 def _sign_tuple(utc):
-    lons = longitudes(jd_from_utc(utc), LAT, LON)
+    lons = longitudes(ut_from_utc(utc), LAT, LON)
     return tuple(sign_index(lon) for lon in lons)
 
 
